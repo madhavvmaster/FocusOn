@@ -1,5 +1,5 @@
 {
-  "name": "mern-secure-starter-backend",
+  "name": "FocusOn",
   "version": "1.0.0",
   "description": "A secure, generic Express + MongoDB starter",
   "main": "server.js",
