@@ -51,4 +51,4 @@ Thumbs.db
 *~
 
 # Optional: Local user uploads (uncomment if storing images/files locally via Multer)
-# uploads/
+uploads/
