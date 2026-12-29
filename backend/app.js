@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import mongoose from "mongoose";
 import { config } from './config/env.js';
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 const app = express();
 
@@ -24,5 +25,8 @@ app.get('/api/health', (req, res) => {
     const isConnected = mongoose.connection.readyState === 1;
     res.status(isConnected ? 200 : 500).json({ status: isConnected ? 'ok' : 'unavailable' });
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
