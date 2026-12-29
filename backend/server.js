@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { config } from './config/env.js';
-import app from 'app.js';
+import app from './app.js';
 import connectDB from "./db/database.js";
 
 let server;
