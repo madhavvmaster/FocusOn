@@ -60,3 +60,40 @@ export function rejectMongoOperators(req, res, next) {
     }
     return next();
 }
+
+function limiter({ windowMs, limit, message, skipSuccessfulRequests = false }) {
+    return rateLimit({
+        windowMs, limit,
+        skipSuccessfulRequests, 
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: { message }
+    });
+}
+
+const MINUTE = 60 * 1000;
+
+export const globalLimiter = limiter({
+    windowMs: 15 * MINUTE,
+    limit: 600,
+    message: 'Too many requests. Please slow down and try again later.'
+});
+
+export const loginLimiter = limiter({
+    windowMs: 15 * MINUTE,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    message: 'Too many login attempts. Please try again in 15 minutes.'
+});
+
+export const signupLimiter = limiter({
+    windowMs: 60 * MINUTE,
+    limit: 5,
+    message: 'Too many accounts created on this network. Please try again later.'
+});
+
+export const sensitiveLimiter = limiter({
+    windowMs: 15 * MINUTE,
+    limit: 10,
+    message: 'Too many attempts. Try again later.'
+});
