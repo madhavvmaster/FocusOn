@@ -14,3 +14,65 @@ import {
     startSession
 } from '../lib/auth.js';
 import { loginLimiter, sensitiveLimiter, signupLimiter } from '../middleware/security.js';
+
+const router = Router();
+
+const DUMMY_HASH = await bcrypt.hash('this-is-not-a-real-password', 12);
+const LOGIN_FAILED = {
+    message: 'Invalid email or password. Too many wrong tries will lock the account for a while.'
+};
+
+function publicUser(user) {
+    return {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+    };
+}
+
+router.post('/signup', signupLimiter, async (req, res) => {
+    const { name, email, password } = isPlainObject(req.body) ? req.body : "";
+
+    if (
+        typeof name !== 'string' || !name.trim() ||
+        typeof email !== 'string' || !email.trim() ||
+        typeof password !== 'string'
+    ) {
+        return res.status(400).json({ message: 'Name, email, and password are required.' });
+    }
+
+    const user = new User({ name: name.trim(), email: email.trim(), password });
+    await user.save();
+    await startSession(req, res, user);
+
+    return res.status(201).json({ user: publicUser(user) });
+});
+
+router.post('/login', loginLimiter, async (req, res) => {
+    const { email, password } = isPlainObject(req.body) ? req.body: "";
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ message: 'Email and password are required.'});
+    }
+    if (password.length > 200) {
+        return res.status(401).json(LOGIN_FAILED);
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() })
+        .select('+passwordHash +failedLoginCount + lockUntil');
+    
+    if (!user || user.isLocked()) {
+        await bcrypt.compare(password, DUMMY_HASH);
+        return res.status(401).json(LOGIN_FAILED);
+    }
+
+    if (!(await user.verifyPassword(password))) {
+        await user.registerFailedLogin();
+        return res.status(401).json(LOGIN_FAILED);
+    }
+
+    await user.clearFailedLogins();
+    await startSession(req, res, user);
+    return res.json({ user: publicUser(name) });
+})
