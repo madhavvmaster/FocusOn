@@ -5,6 +5,7 @@ import Project from '../models/Project.js';
 import Task from '../models/Task.js';
 import requireAuth from '../middleware/requireAuth.js';
 import { isPlainObject } from '../lib/errors.js';
+import { COMMON_PASSWORDS } from '../lib/validate.js';
 import {
     AUTH_COOKIE_NAME,
     clearAuthCookie,
@@ -78,7 +79,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 });
 
 router.get('/me', requireAuth, (req, res) => {
-    res.json({ user: publicUser(user) });
+    res.json({ user: publicUser(req.user) });
 })
 
 router.post('/logout', async (req, res) => {
@@ -99,3 +100,32 @@ router.post('/logout-all', requireAuth, async (req, res) => {
     clearAuthCookie(res);
     res.json(204).end();
 });
+
+router.patch('/password', requireAuth, sensitiveLimiter, async (req, res) => {
+    const { currentPassword, newPassword } = isPlainObject(req.body) ? req.body : "";
+
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+        return res.status(400).json({ message: 'Current and New password are required.' });
+    }
+    if (currentPassword === newPassword || COMMON_PASSWORDS.has(newPassword)) {
+        return res.status(400).json({ message: 'Choose a new different password.' });
+    }
+    
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    if (!user || !(await user.verifyPassword(currentPassword))) {
+        return res.status(401).json({ message: 'Your current password is not correct.' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    await endAllSessions(user._id);
+    await startSession(req, res, user);
+    return res.json({ message: 'Password changed. Other devices were logged out.' });
+});
+
+router.delete('/me', requireAuth, sensitiveLimiter, async (req, res) => {
+    const { password } = isPlainObject(req.body) ? req.body : "";
+
+
+})
