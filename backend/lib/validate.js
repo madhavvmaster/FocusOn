@@ -7,7 +7,7 @@ export const escapeRegex = text => {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const COMMON_PASSWORDS = new Set([
+export const COMMON_PASSWORDS = new Set([
     'password', 'password1', 'password123', '1234567890', '12345678910',
     'qwertyuiop', 'qwerty12345', 'iloveyou123', 'letmein1234', 'welcome1234',
     'admin12345', 'abcdefghij', 'changeme123', 'todo123', 

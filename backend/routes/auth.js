@@ -99,4 +99,3 @@ router.post('/logout-all', requireAuth, async (req, res) => {
     clearAuthCookie(res);
     res.json(204).end();
 });
-
