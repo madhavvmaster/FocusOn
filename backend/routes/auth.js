@@ -126,6 +126,24 @@ router.patch('/password', requireAuth, sensitiveLimiter, async (req, res) => {
 
 router.delete('/me', requireAuth, sensitiveLimiter, async (req, res) => {
     const { password } = isPlainObject(req.body) ? req.body : "";
+    if (typeof password !== 'string') {
+        return res.status(400).json({ message: 'Enter your password to delete your account. '});
+    }
 
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    if (!user || !(await user.verifyPassword(currentPassword))) {
+        return res.status(401).json({ message: 'Your current password is not correct.' });
+    }
 
-})
+    await Promise.all([
+        Task.deleteMany({ user: user._id }),
+        Project.deleteMany({ user: user._id }),
+        endAllSessions(user.id)
+    ]);
+    await user.deleteOne();
+
+    clearAuthCookie(res);
+    return res.status(204).end();
+});
+
+export default router;
