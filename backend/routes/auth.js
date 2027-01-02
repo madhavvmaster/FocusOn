@@ -74,5 +74,29 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     await user.clearFailedLogins();
     await startSession(req, res, user);
-    return res.json({ user: publicUser(name) });
+    return res.json({ user: publicUser(user) });
+});
+
+router.get('/me', requireAuth, (req, res) => {
+    res.json({ user: publicUser(user) });
 })
+
+router.post('/logout', async (req, res) => {
+    const token = req.cookies?.[AUTH_COOKIE_NAME];
+    if (typeof token === 'string' && token) {
+        try {
+            await endSession(readToken(token).jti);
+        } catch {
+
+        }
+    }
+    clearAuthCookie(res);
+    res.status(204).end();
+});
+
+router.post('/logout-all', requireAuth, async (req, res) => {
+    await endAllSessions(req.user._id);
+    clearAuthCookie(res);
+    res.json(204).end();
+});
+
